@@ -1,0 +1,54 @@
+# Strapi Configuration for Caddy
+# Add this to your main Caddyfile or use it as reference
+
+strapi.yourdomain.com {
+    reverse_proxy strapi:1337 {
+        header_up Host {host}
+        header_up X-Real-IP {remote}
+        header_up X-Forwarded-For {remote}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+
+        # Important for Strapi uploads and long requests
+        flush_interval -1
+
+        # Increase timeouts for Strapi admin panel and large uploads
+        transport http {
+            read_timeout 300s
+            write_timeout 300s
+        }
+    }
+
+    # Increase max body size for file uploads (default is 10MB)
+    # Adjust according to your needs
+    request_body {
+        max_size 100MB
+    }
+
+    # Optional: Add security headers
+    header {
+        # Enable HSTS
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+
+        # Prevent MIME type sniffing
+        X-Content-Type-Options "nosniff"
+
+        # Enable XSS protection
+        X-XSS-Protection "1; mode=block"
+
+        # Remove server information
+        -Server
+    }
+
+    # Log configuration (optional)
+    log {
+        output file /var/log/caddy/strapi.log {
+            roll_size 10MB
+            roll_keep 5
+        }
+        format json
+    }
+}

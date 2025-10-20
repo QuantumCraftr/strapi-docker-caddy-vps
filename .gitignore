@@ -1,0 +1,46 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Credentials
+credentials.txt
+*.backup.*
+
+# Strapi
+.strapi/
+.tmp/
+build/
+dist/
+
+# Database
+*.sql
+*.sql.gz
+
+# Backups
+backups/
+*.tar.gz
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (if running Strapi locally)
+node_modules/
+package-lock.json
+yarn.lock
+
+# Data (should be in volumes)
+data/
+public/uploads/*
+!public/uploads/.gitkeep
