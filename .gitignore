@@ -1,46 +1,173 @@
-# Environment files
-.env
-.env.local
-.env.*.local
+############################
+# Environment & Credentials
+############################
 
-# Credentials
+.env
+.env.*
+!.env.example
 credentials.txt
 *.backup.*
 
-# Strapi
-.strapi/
-.tmp/
-build/
-dist/
+############################
+# OS X
+############################
 
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+.Spotlight-V100
+.Trashes
+._*
+
+############################
+# Linux
+############################
+
+*~
+
+############################
+# Windows
+############################
+
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+############################
+# Node.js
+############################
+
+node_modules/
+lib-cov
+lcov.info
+pids
+logs
+results
+.node_history
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+############################
+# Package managers
+############################
+
+.yarn/*
+!.yarn/cache
+!.yarn/unplugged
+!.yarn/patches
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+yarn-error.log
+# Note: package-lock.json is KEPT for Docker builds
+
+############################
+# Strapi
+############################
+
+.strapi
+.strapi-updater.json
+.strapi-cloud.json
+.tmp
+dist
+build
+exports
+license.txt
+
+############################
 # Database
+############################
+
 *.sql
 *.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+database/*.db
 
+############################
 # Backups
+############################
+
 backups/
 *.tar.gz
+*.7z
+*.zip
+*.rar
 
+############################
 # Logs
-logs/
+############################
+
 *.log
+logs/
 
-# OS
-.DS_Store
-Thumbs.db
-
+############################
 # IDE
+############################
+
 .vscode/
 .idea/
+*.sublime-*
+nbproject
 *.swp
 *.swo
+*.swn
+*.swm
+.tsbuildinfo
+.eslintcache
 
-# Node (if running Strapi locally)
-node_modules/
-package-lock.json
-yarn.lock
+############################
+# Misc
+############################
 
-# Data (should be in volumes)
-data/
+*#
+ssl
+*.out
+*.pid
+*.seed
+*.so
+*.dll
+*.exe
+*.o
+*.class
+*.com
+*.jar
+*.iso
+*.dmg
+*.dat
+*.csv
+
+############################
+# Tests
+############################
+
+coverage/
+.nyc_output/
+
+############################
+# Public uploads (mounted as volume)
+############################
+
 public/uploads/*
 !public/uploads/.gitkeep
+
+############################
+# Temporary build files
+############################
+
+temp-strapi/
+.cache/
+tmp/
+temp/
+data/

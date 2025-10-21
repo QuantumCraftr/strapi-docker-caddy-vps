@@ -11,15 +11,18 @@ This project provides a complete Strapi deployment configuration that can be use
 
 ## Features
 
-- **Strapi 5.2.8** - Latest stable version
+- **Strapi 5.28.0** - Latest stable version (October 2025)
+- **Custom Docker build** - Full control over Strapi version and dependencies
+- **Multi-stage Dockerfile** - Optimized for size and security
 - **PostgreSQL 16** - Reliable and performant database
 - **Production-ready** - Optimized configuration for production environments
-- **Security-first** - Automatic generation of secure keys and secrets
+- **Security-first** - Non-root container, automatic generation of secure keys
 - **Caddy integration** - Pre-configured for seamless Caddy reverse proxy setup
 - **Auto-updates** - Watchtower labels for automatic container updates
 - **Health checks** - Built-in health monitoring for both Strapi and PostgreSQL
-- **Persistent storage** - Docker volumes for data persistence
+- **Persistent storage** - Docker volumes for database and uploads
 - **Backup script** - Automated backup solution included
+- **Full TypeScript support** - Strapi 5 with TypeScript configuration
 
 ## Prerequisites
 
@@ -30,7 +33,18 @@ This project provides a complete Strapi deployment configuration that can be use
 
 ## Quick Start
 
-### Option 1: Automated Setup (Recommended)
+### Step 1: Clone the Repository
+
+```bash
+git clone <repository-url>
+cd strapi-docker-caddy-vps
+```
+
+### Step 2: Run Setup
+
+Choose between automated or manual setup:
+
+#### Option A: Automated Setup (Recommended)
 
 Run the interactive setup script:
 
@@ -40,28 +54,27 @@ chmod +x setup.sh
 ```
 
 The script will:
-- Verify prerequisites
-- Collect configuration (domain, timezone, etc.)
-- Generate secure credentials and keys
-- Create necessary Docker volumes
-- Set up directory structure
-- Create backup script
-- Save credentials securely
+- ✅ Verify prerequisites (Docker, Docker Compose, OpenSSL, permissions)
+- ✅ Validate your configuration inputs
+- ✅ Generate secure credentials and keys
+- ✅ Create database Docker volume (strapi_db_data only)
+- ✅ Set up directory structure with correct permissions
+- ✅ **Create `backup-strapi.sh` script** for automated backups
+- ✅ Save credentials securely to `credentials.txt`
+- ✅ Verify docker-compose.yml syntax
 
-### Option 2: Manual Setup
+**The setup.sh script creates the backup-strapi.sh file automatically.**
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd strapi-docker-caddy-vps
-   ```
+**Note:** This project includes a real Strapi 5.28.0 application that will be built into a Docker image.
 
-2. **Copy and configure environment file**
+#### Option B: Manual Setup
+
+1. **Copy and configure environment file**
    ```bash
    cp .env.example .env
    ```
 
-3. **Edit `.env` and set your values**
+2. **Edit `.env` and set your values**
    ```bash
    nano .env
    ```
@@ -133,12 +146,17 @@ If you're using the [n8n-docker-caddy-easyinstall](https://github.com/QuantumCra
    }
    ```
 
-3. **Start Strapi**
+3. **Build and Start Strapi** (first build takes 3-5 minutes)
    ```bash
-   docker compose up -d
+   docker compose up -d --build
    ```
 
-4. **Reload Caddy**
+4. **Monitor the build** (optional)
+   ```bash
+   docker compose logs -f strapi
+   ```
+
+5. **Reload Caddy**
    ```bash
    docker exec <caddy-container-name> caddy reload --config /etc/caddy/Caddyfile
    ```
@@ -329,13 +347,249 @@ docker run -d \
   --label-enable --cleanup
 ```
 
-## Customization
+## Development & Customization
 
-### Custom Strapi Configuration
+### Understanding the Docker Setup
 
-Place your custom configuration in:
-- `./config/` - Server, database, middleware configuration
-- `./src/` - Custom API code, plugins, services
+Unlike Strapi Cloud, this setup uses the official Strapi Docker image. Your custom code lives in **bind-mounted directories** on your VPS, which are mapped into the container. This means:
+
+- ✅ You can edit code directly on the VPS
+- ✅ Changes persist across container restarts
+- ✅ You can use git to manage your Strapi customizations
+- ✅ You can develop locally and deploy to the VPS
+
+### Directory Structure & Bind Mounts
+
+```
+strapi-docker-caddy-vps/
+├── config/          # → Mounted to /srv/app/config (Strapi configuration)
+├── src/             # → Mounted to /srv/app/src (API, controllers, services)
+├── public/uploads/  # → Mounted to /srv/app/public/uploads (media files)
+├── strapi_data      # → Docker volume (Strapi app data, plugins, extensions)
+└── strapi_db_data   # → Docker volume (PostgreSQL database)
+```
+
+### Method 1: Using Strapi Admin Panel (Recommended for Beginners)
+
+The Community Edition includes the **Content-Type Builder** and all admin features:
+
+1. Access the admin panel: `https://strapi.yourdomain.com/admin`
+2. Use the **Content-Type Builder** to create/edit content types
+3. All changes are automatically persisted in the `strapi_data` volume
+4. Export your schema using the admin panel if needed
+
+**Pros:**
+- Visual interface, no code needed
+- Immediate preview
+- Built-in validation
+
+**Cons:**
+- Schema stored in volume (harder to version control)
+- Need to export for version control
+
+### Method 2: Code-Based Development (Recommended for Production)
+
+For version-controlled, code-based development:
+
+#### Option A: Direct VPS Development
+
+1. **SSH into your VPS**
+   ```bash
+   ssh user@your-vps
+   cd /path/to/strapi-docker-caddy-vps
+   ```
+
+2. **Edit files in `./src/` and `./config/`**
+   ```bash
+   # Example: Create a new content type
+   mkdir -p src/api/article/content-types/article
+   nano src/api/article/content-types/article/schema.json
+   ```
+
+3. **Restart Strapi to apply changes**
+   ```bash
+   docker compose restart strapi
+   ```
+
+4. **Version control your changes**
+   ```bash
+   git add src/ config/
+   git commit -m "Add article content type"
+   git push
+   ```
+
+#### Option B: Local Development + Deployment (Best Practice)
+
+1. **Clone the repo locally**
+   ```bash
+   git clone <your-repo>
+   cd strapi-docker-caddy-vps
+   ```
+
+2. **Run Strapi locally**
+   ```bash
+   # Create local .env
+   cp .env.example .env
+   # Edit .env with local database settings
+
+   # Start locally
+   docker compose up
+   ```
+
+3. **Develop and test locally**
+   - Access local admin: `http://localhost:1337/admin`
+   - Create content types, controllers, services
+   - Test your API endpoints
+
+4. **Commit and push changes**
+   ```bash
+   git add src/ config/
+   git commit -m "Add new features"
+   git push origin main
+   ```
+
+5. **Deploy to VPS**
+   ```bash
+   # SSH to VPS
+   ssh user@your-vps
+   cd /path/to/strapi-docker-caddy-vps
+
+   # Pull changes
+   git pull origin main
+
+   # Restart Strapi
+   docker compose restart strapi
+   ```
+
+### Method 3: Strapi CLI Inside Container
+
+For advanced users who want to use Strapi CLI:
+
+```bash
+# Access Strapi container
+docker compose exec strapi sh
+
+# Use Strapi CLI inside container
+npm run strapi generate api article title:string content:text
+
+# Exit container
+exit
+
+# Restart to apply changes
+docker compose restart strapi
+```
+
+### Custom Plugins and Extensions
+
+**Installing Community Plugins:**
+
+1. **Access the container**
+   ```bash
+   docker compose exec strapi sh
+   ```
+
+2. **Install plugin**
+   ```bash
+   npm install @strapi/plugin-documentation
+   ```
+
+3. **Exit and restart**
+   ```bash
+   exit
+   docker compose restart strapi
+   ```
+
+**Important:** Plugins installed via npm inside the container are stored in the `strapi_data` volume. For production, it's better to:
+
+1. Create a custom Dockerfile that extends the Strapi image
+2. Install plugins in the Dockerfile
+3. Version control the Dockerfile
+
+### Recommended Workflow for Production
+
+```
+┌─────────────────────────────────────────────────────┐
+│ 1. Local Development                                 │
+│    - Develop on your machine with Docker            │
+│    - Test changes locally                            │
+│    - Commit to git                                   │
+└─────────────────┬───────────────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────────────┐
+│ 2. Git Repository                                    │
+│    - Version-controlled src/ and config/            │
+│    - Shared across environments                     │
+└─────────────────┬───────────────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────────────┐
+│ 3. VPS Deployment                                    │
+│    - git pull on VPS                                 │
+│    - docker compose restart strapi                   │
+│    - Test in production                              │
+└─────────────────────────────────────────────────────┘
+```
+
+### Best Practices
+
+1. **Version Control:**
+   - Always commit `src/` and `config/` directories
+   - Never commit `.env`, `credentials.txt`, or `node_modules/`
+   - Use `.gitignore` (already provided)
+
+2. **Database Migrations:**
+   - Strapi handles migrations automatically on restart
+   - Always backup before major schema changes
+   - Test migrations locally first
+
+3. **Environment Parity:**
+   - Use the same Strapi version locally and on VPS
+   - Keep `.env` structure consistent (different values OK)
+   - Test on local before deploying to production
+
+4. **Backups:**
+   - Run `./backup-strapi.sh` before major changes
+   - Keep backups of both database and uploaded files
+   - Test restore procedures regularly
+
+### Schema.json Example
+
+Here's how to create a content type manually:
+
+**File:** `src/api/article/content-types/article/schema.json`
+
+```json
+{
+  "kind": "collectionType",
+  "collectionName": "articles",
+  "info": {
+    "singularName": "article",
+    "pluralName": "articles",
+    "displayName": "Article"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "content": {
+      "type": "richtext"
+    },
+    "publishedAt": {
+      "type": "datetime"
+    }
+  }
+}
+```
+
+After creating this file, restart Strapi:
+```bash
+docker compose restart strapi
+```
 
 ### Upload Size Limits
 

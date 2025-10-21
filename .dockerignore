@@ -1,0 +1,66 @@
+# Node modules
+node_modules/
+
+# Build outputs (will be rebuilt in container)
+dist/
+build/
+.strapi/
+.cache/
+.tmp/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation
+*.md
+!README.md
+
+# Docker files
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Scripts
+setup.sh
+backup-strapi.sh
+
+# Backups
+backups/
+
+# Credentials
+credentials.txt
+
+# Uploads (will be volume mounted)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Database
+*.db
+*.sqlite
+database/*.db
+
+# Logs
+*.log
+logs/
+
+# Temp
+temp-strapi/
+tmp/
+.tmp/
+
+# Test
+coverage/

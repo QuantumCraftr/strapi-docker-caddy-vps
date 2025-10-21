@@ -267,18 +267,7 @@ EOF
 create_volumes() {
     print_header "Creating Docker Volumes"
 
-    # Check if volumes exist
-    if docker volume ls | grep -q "strapi_data"; then
-        print_warning "strapi_data volume already exists"
-    else
-        if docker volume create strapi_data &> /dev/null; then
-            print_success "strapi_data volume created"
-        else
-            print_error "Failed to create strapi_data volume"
-            exit 1
-        fi
-    fi
-
+    # Only need database volume now (Strapi app is in the Docker image)
     if docker volume ls | grep -q "strapi_db_data"; then
         print_warning "strapi_db_data volume already exists"
     else
@@ -290,17 +279,14 @@ create_volumes() {
         fi
     fi
 
-    # Verify volumes were created
-    if ! docker volume inspect strapi_data &> /dev/null; then
-        print_error "strapi_data volume verification failed"
-        exit 1
-    fi
-
+    # Verify volume was created
     if ! docker volume inspect strapi_db_data &> /dev/null; then
         print_error "strapi_db_data volume verification failed"
         exit 1
     fi
 
+    print_info "Note: Strapi application is now built into the Docker image"
+    print_info "Only database data needs a persistent volume"
     echo ""
 }
 
@@ -309,7 +295,7 @@ create_directories() {
     print_header "Creating Directories"
 
     # Create directories with error checking
-    for dir in config src public/uploads backups; do
+    for dir in public/uploads database/migrations backups; do
         if ! mkdir -p "$dir" 2>/dev/null; then
             print_error "Failed to create directory: $dir"
             exit 1
@@ -317,15 +303,17 @@ create_directories() {
     done
 
     # Set appropriate permissions for uploads directory
-    # This ensures the Strapi container (usually runs as node user with UID 1000) can write
-    chmod 755 public/uploads 2>/dev/null || print_warning "Could not set permissions on public/uploads"
+    # This ensures the Strapi container (runs as strapi user with UID 1000) can write
+    chmod 777 public/uploads 2>/dev/null || print_warning "Could not set permissions on public/uploads"
+    chmod 777 database 2>/dev/null || print_warning "Could not set permissions on database"
 
     print_success "Directories created"
     print_info "Directory structure:"
-    echo "  - ./config (Strapi configuration)"
-    echo "  - ./src (Custom Strapi code)"
-    echo "  - ./public/uploads (Upload directory - writable by container)"
+    echo "  - ./public/uploads (Upload directory - mounted as volume)"
+    echo "  - ./database (Database migrations - mounted as volume)"
     echo "  - ./backups (Backup storage)"
+    echo ""
+    print_info "Note: src/ and config/ already exist from Strapi 5.28.0 project"
     echo ""
 }
 
@@ -478,10 +466,10 @@ ${STRAPI_SUBDOMAIN}.${DOMAIN_NAME} {
 EOF
     echo -e "${NC}"
     echo ""
-    echo "3. Start Strapi:"
-    echo -e "   ${YELLOW}docker compose up -d${NC}"
+    echo "3. Build and start Strapi (first build takes 3-5 minutes):"
+    echo -e "   ${YELLOW}docker compose up -d --build${NC}"
     echo ""
-    echo "4. Check logs:"
+    echo "4. Check build/startup logs:"
     echo -e "   ${YELLOW}docker compose logs -f strapi${NC}"
     echo ""
     echo "5. Reload Caddy:"

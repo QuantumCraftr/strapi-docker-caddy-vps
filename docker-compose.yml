@@ -1,6 +1,9 @@
 services:
   strapi:
-    image: strapi/strapi:5.2.8
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: strapi-custom:5.28.0
     restart: unless-stopped
     environment:
       # Database Configuration
@@ -32,14 +35,13 @@ services:
       # Timezone
       TZ: ${GENERIC_TIMEZONE:-Europe/Paris}
     volumes:
-      - strapi_data:/srv/app
-      - ./config:/srv/app/config
-      - ./src:/srv/app/src
-      - ./public/uploads:/srv/app/public/uploads
+      - ./public/uploads:/opt/app/public/uploads
+      - ./database:/opt/app/database
     ports:
       - "127.0.0.1:1337:1337"
     depends_on:
-      - strapi-db
+      strapi-db:
+        condition: service_healthy
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
     healthcheck:
@@ -47,7 +49,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 60s
+      start_period: 90s
 
   strapi-db:
     image: postgres:16-alpine
@@ -71,7 +73,5 @@ services:
       retries: 5
 
 volumes:
-  strapi_data:
-    external: true
   strapi_db_data:
     external: true
